@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'settings_model.dart';
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -7,12 +9,8 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-// TODO: As configurações ainda precisam ser implementadas
-
 class _SettingsPageState extends State<SettingsPage> {
-  bool _feedbackTatil = true;
-  bool _textToSpeech = false;
-  double _tamanhoFonte = 2; // 0 a 4 (5 posições, começando no meio)
+  final AppSettings _settings = AppSettings.instance;
 
   @override
   Widget build(BuildContext context) {
@@ -34,11 +32,8 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Botão VOLTAR
               _VoltarButton(onTap: () => Navigator.of(context).pop()),
               const SizedBox(height: 16),
-
-              // Card com as opções
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
@@ -49,34 +44,39 @@ class _SettingsPageState extends State<SettingsPage> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.06),
+                      color: Colors.black.withValues(alpha: 0.06),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-                child: Column(
-                  children: [
-                    _SettingSwitchTile(
-                      title: 'Feedback tátil',
-                      subtitle: 'Vibrar durante interações importantes.',
-                      value: _feedbackTatil,
-                      onChanged: (v) => setState(() => _feedbackTatil = v),
-                    ),
-                    const Divider(height: 32),
-                    _SettingSwitchTile(
-                      title: 'Text-to-speech',
-                      subtitle: 'Ler textos da aplicação em voz alta.',
-                      value: _textToSpeech,
-                      onChanged: (v) => setState(() => _textToSpeech = v),
-                    ),
-                    const Divider(height: 32),
-                    _FontSizeTile(
-                      value: _tamanhoFonte,
-                      onChanged: (v) => setState(() => _tamanhoFonte = v),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
+                child: AnimatedBuilder(
+                  animation: _settings,
+                  builder: (context, _) {
+                    return Column(
+                      children: [
+                        _SettingSwitchTile(
+                          title: 'Feedback tátil',
+                          subtitle: 'Vibrar durante interações importantes. (em breve)',
+                          value: _settings.feedbackTatil,
+                          onChanged: _settings.setFeedbackTatil,
+                        ),
+                        const Divider(height: 32),
+                        _SettingSwitchTile(
+                          title: 'Text-to-Speech',
+                          subtitle: 'Ler em voz alta os obstáculos detectados.',
+                          value: _settings.textToSpeech,
+                          onChanged: _settings.setTextToSpeech,
+                        ),
+                        const Divider(height: 32),
+                        _FontSizeTile(
+                          value: _settings.tamanhoFonte,
+                          onChanged: _settings.setTamanhoFonte,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                    );
+                  },
                 ),
               ),
             ],
@@ -87,7 +87,6 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-/// Botão branco "VOLTAR" com seta, igual ao de CONFIGURAÇÕES na tela principal.
 class _VoltarButton extends StatelessWidget {
   final VoidCallback onTap;
 
@@ -107,15 +106,15 @@ class _VoltarButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(14),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               ),
             ],
           ),
-          child: Row(
+          child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
+            children: [
               Icon(Icons.arrow_back, color: Colors.black87, size: 22),
               SizedBox(width: 10),
               Text(
@@ -135,7 +134,6 @@ class _VoltarButton extends StatelessWidget {
   }
 }
 
-/// Título + subtítulo + switch
 class _SettingSwitchTile extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -168,7 +166,7 @@ class _SettingSwitchTile extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 14,
-            color: Colors.black.withOpacity(0.55),
+            color: Colors.black.withValues(alpha: 0.55),
           ),
         ),
         const SizedBox(height: 16),
@@ -177,7 +175,7 @@ class _SettingSwitchTile extends StatelessWidget {
           child: Switch(
             value: value,
             onChanged: onChanged,
-            activeColor: Colors.white,
+            activeThumbColor: Colors.white,
             activeTrackColor: const Color(0xFFA9DDC0),
             inactiveThumbColor: Colors.white,
             inactiveTrackColor: const Color(0xFFF0B8C4),
@@ -189,7 +187,6 @@ class _SettingSwitchTile extends StatelessWidget {
   }
 }
 
-/// Slider de tamanho de fonte
 class _FontSizeTile extends StatelessWidget {
   final double value;
   final ValueChanged<double> onChanged;
@@ -215,7 +212,7 @@ class _FontSizeTile extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 14,
-            color: Colors.black.withOpacity(0.55),
+            color: Colors.black.withValues(alpha: 0.55),
           ),
         ),
         const SizedBox(height: 8),

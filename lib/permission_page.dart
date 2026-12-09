@@ -1,5 +1,7 @@
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart'; //Permissões do sistema
+import 'package:permission_handler/permission_handler.dart';
+
 import 'main_page.dart';
 
 class PermissionPage extends StatefulWidget {
@@ -10,27 +12,48 @@ class PermissionPage extends StatefulWidget {
 }
 
 class _PermissionPageState extends State<PermissionPage> {
-  bool _solicitando = false; //Flag de solicitação
+  bool _solicitando = false;
 
   Future<void> _aceitar() async {
     setState(() => _solicitando = true);
 
-    final status = await Permission.camera.request(); //Flag de permissão
+    final status = await Permission.camera.request();
 
     if (!mounted) return;
-    setState(() => _solicitando = false);
 
     if (status.isGranted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const MainPage()), //Puxa nova tela
-      );
+      try {
+        final cameras = await availableCameras();
+        if (!mounted) return;
+        if (cameras.isEmpty) {
+          setState(() => _solicitando = false);
+          _mostrarErro('Nenhuma câmera foi encontrada neste dispositivo.');
+          return;
+        }
+        setState(() => _solicitando = false);
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => MainPage(camera: cameras.first),
+          ),
+        );
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _solicitando = false);
+        _mostrarErro('Não foi possível acessar a câmera: $e');
+      }
     } else if (status.isPermanentlyDenied) {
-      // O usuário negou permanentemente: só dá pra reverter nas configurações do sistema.
+      setState(() => _solicitando = false);
       _mostrarAvisoConfiguracoes();
     } else {
-      // Negado, mas ainda pode perguntar de novo.
+      setState(() => _solicitando = false);
       _mostrarAvisoNegado();
     }
+  }
+
+  void _mostrarErro(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   void _mostrarAvisoNegado() {
@@ -54,13 +77,13 @@ class _PermissionPageState extends State<PermissionPage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(), //Fecha a janela
+            onPressed: () => Navigator.of(context).pop(),
             child: const Text('CANCELAR'),
           ),
           TextButton(
             onPressed: () {
-              Navigator.of(context).pop(); //Fecha a janela
-              openAppSettings(); //Abre configurações
+              Navigator.of(context).pop();
+              openAppSettings();
             },
             child: const Text('ABRIR CONFIGURAÇÕES'),
           ),
@@ -83,7 +106,7 @@ class _PermissionPageState extends State<PermissionPage> {
           ),
           // Preto transparente para aumentar contraste
           Positioned.fill(
-            child: Container(color: Colors.black.withOpacity(0.55)),
+            child: Container(color: Colors.black.withValues(alpha: 0.55)),
           ),
           // Card central com o pedido de permissão
           SafeArea(
@@ -105,8 +128,8 @@ class _PermissionPageState extends State<PermissionPage> {
 
 /// Cartão branco central
 class _PermissaoCard extends StatelessWidget {
-  final bool loading; //Botão de carregamento
-  final VoidCallback onAceitar; //Função executada qundo o botão é pressionado
+  final bool loading;
+  final VoidCallback onAceitar;
 
   const _PermissaoCard({required this.loading, required this.onAceitar});
 
@@ -119,7 +142,7 @@ class _PermissaoCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.25),
+            color: Colors.black.withValues(alpha: 0.25),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -151,7 +174,7 @@ class _PermissaoCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 16,
-              color: Colors.black.withOpacity(0.75),
+              color: Colors.black.withValues(alpha: 0.75),
               height: 1.3,
             ),
           ),
@@ -177,7 +200,7 @@ class _AceitarButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: loading ? null : onTap, // Null enquanto carrega, caso contrário executa _aceitar
+        onTap: loading ? null : onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
           child: loading
@@ -189,9 +212,9 @@ class _AceitarButton extends StatelessWidget {
                     color: Colors.white,
                   ),
                 )
-              : Row(
+              : const Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: const [
+                  children: [
                     Icon(Icons.check, color: Colors.black87, size: 22),
                     SizedBox(width: 10),
                     Text(
@@ -210,4 +233,3 @@ class _AceitarButton extends StatelessWidget {
     );
   }
 }
-
