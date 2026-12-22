@@ -68,7 +68,7 @@ Tela destinada às configurações de acessibilidade da aplicação, permitindo 
 Clone o repositório:
 
 ```bash
-git clone <URL_DO_REPOSITORIO>
+git clone <https://github.com/abdala981br/PAEGcnn>
 ```
 
 Acesse a pasta do projeto:
